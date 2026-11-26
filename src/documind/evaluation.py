@@ -20,7 +20,7 @@ from pydantic import BaseModel
 
 from documind.config import Settings, get_settings
 from documind.pipeline import search
-from documind.retrieval import Embedder, VectorStore
+from documind.retrieval import Embedder, SearchMode, VectorStore
 
 
 class EvalQuestion(BaseModel):
@@ -73,12 +73,16 @@ def load_questions(path: str | Path = "evals/questions.jsonl") -> list[EvalQuest
 
 
 def evaluate_retrieval(
-    questions: list[EvalQuestion], embedder: Embedder, store: VectorStore, k: int = 5
+    questions: list[EvalQuestion],
+    embedder: Embedder,
+    store: VectorStore,
+    k: int = 5,
+    mode: SearchMode | None = None,
 ) -> EvalReport:
     start = time.perf_counter()
     results = []
     for q in questions:
-        hits = search(q.question, embedder, store, k)
+        hits = search(q.question, embedder, store, k, mode)
         rank = next(
             (
                 i
@@ -99,7 +103,14 @@ def evaluate_retrieval(
 
 RUNS_DIR = Path("evals/runs")
 # Sonucu etkileyen ayarlar: bir deneyin "neyle" yapıldığını kaydetmezsek rakamın anlamı kalmaz
-TRACKED_SETTINGS = ["embed_model", "chunk_size", "chunk_overlap", "strip_headers", "top_k"]
+TRACKED_SETTINGS = [
+    "embed_model",
+    "chunk_size",
+    "chunk_overlap",
+    "strip_headers",
+    "search_mode",
+    "top_k",
+]
 
 
 class EvalRun(BaseModel):
@@ -110,12 +121,14 @@ class EvalRun(BaseModel):
     ranks: dict[str, int | None]  # soru id → sıra
 
 
-def save_run(report: EvalReport, label: str, settings: Settings | None = None) -> Path:
+def save_run(report: EvalReport, label: str, settings: Settings | None = None, **overrides) -> Path:
+    """`overrides`: komut satırından değiştirilen ayarlar (ör. mode="sparse")."""
     s = settings or get_settings()
     run = EvalRun(
         label=label,
         timestamp=datetime.now().isoformat(timespec="seconds"),
-        settings={k: getattr(s, k) for k in TRACKED_SETTINGS},
+        settings={k: getattr(s, k) for k in TRACKED_SETTINGS}
+        | {k: v for k, v in overrides.items() if v is not None},
         summary=report.summary(),
         ranks={r.question.id: r.rank for r in report.results},
     )

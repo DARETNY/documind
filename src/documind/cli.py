@@ -44,7 +44,7 @@ def cmd_search(args) -> None:
     from documind.pipeline import search
 
     embedder, store = _components()
-    for i, hit in enumerate(search(args.query, embedder, store, args.k), start=1):
+    for i, hit in enumerate(search(args.query, embedder, store, args.k, args.mode), start=1):
         c = hit.chunk
         print(f"\n[{i}] skor={hit.score:.3f}  {c.source} s.{c.page}")
         print("    " + c.text[:300].replace("\n", " ") + ("…" if len(c.text) > 300 else ""))
@@ -64,13 +64,24 @@ def cmd_eval(args) -> None:
         return
 
     embedder, store = _components()
-    report = evaluate_retrieval(load_questions(args.questions), embedder, store, args.k)
+    report = evaluate_retrieval(load_questions(args.questions), embedder, store, args.k, args.mode)
     for r in report.results:
         mark = f"#{r.rank}" if r.rank else "YOK"
         print(f"{mark:>4}  s.{r.question.page}  {r.question.question}")
     print(f"\n{len(report.results)} soru, {report.seconds}s → {report.summary()}")
     if args.label:
-        print(f"Kaydedildi: {save_run(report, args.label)}")
+        print(f"Kaydedildi: {save_run(report, args.label, search_mode=args.mode)}")
+
+
+def cmd_reset(args) -> None:
+    from documind.retrieval import VectorStore
+
+    store = VectorStore()
+    n = store.count()
+    store.reset()
+    print(
+        f"'{store.collection}' koleksiyonu silindi ({n} chunk). Yeniden yükle: documind ingest ..."
+    )
 
 
 def cmd_ui(args) -> None:
@@ -99,16 +110,19 @@ def main() -> None:
     srch = sub.add_parser("search", help="Anlamsal arama")
     srch.add_argument("query")
     srch.add_argument("-k", type=int, default=None)
+    srch.add_argument("--mode", choices=["dense", "sparse", "hybrid"], default=None)
     srch.set_defaults(func=cmd_search)
 
     ev = sub.add_parser("eval", help="Retrieval değerlendirmesi")
     ev.add_argument("-k", type=int, default=5)
     ev.add_argument("--questions", default="evals/questions.jsonl")
     ev.add_argument("--label", help="sonucu bu isimle evals/runs/ altına kaydet")
+    ev.add_argument("--mode", choices=["dense", "sparse", "hybrid"], default=None)
     ev.add_argument("--compare", action="store_true", help="kayıtlı deneyleri karşılaştır")
     ev.set_defaults(func=cmd_eval)
 
     sub.add_parser("ui", help="Streamlit arayüzünü aç").set_defaults(func=cmd_ui)
+    sub.add_parser("reset", help="Qdrant koleksiyonunu sil").set_defaults(func=cmd_reset)
 
     args = p.parse_args()
     try:
@@ -116,7 +130,7 @@ def main() -> None:
     except Exception as e:
         # Servis kapalıysa 100 satırlık traceback yerine ne yapılacağını söyle
         msg = str(e)
-        if isinstance(e, ValueError) and "satır" in msg:
+        if (isinstance(e, ValueError) and "satır" in msg) or type(e).__name__ == "SchemaError":
             sys.exit(msg)
         if "6333" in msg or "qdrant" in type(e).__module__:
             sys.exit(f"Qdrant'a ulaşılamıyor ({msg}).\nÇalıştır: docker compose up -d")

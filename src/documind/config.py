@@ -6,6 +6,7 @@ Böylece Ollama'dan OpenAI/Claude'a geçmek sadece .env değişikliğidir.
 """
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -44,6 +45,7 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     qdrant_collection: str = "documind"
     top_k: int = 5
+    search_mode: Literal["dense", "sparse", "hybrid"] = "hybrid"
 
     log_level: str = "INFO"
     log_json: bool = False  # geliştirmede okunaklı, prod'da JSON

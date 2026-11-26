@@ -36,6 +36,7 @@ Her iyileştirme (chunking, embedding modeli, hibrit arama, rerank) bu setle öl
 ```bash
 uv run documind eval --label baseline    # ölç ve evals/runs/ altına kaydet
 uv run documind eval --compare           # tüm deneyleri yan yana gör
+uv run documind eval --mode sparse --label bm25   # arama modunu tek seferlik değiştir
 ```
 
 ## Model değiştirmek
@@ -56,7 +57,8 @@ uv run ruff format . # format
 - [x] 1. Proje iskeleti (config, structured logging, LLM istemcisi, testler)
 - [x] 2. Belge alma: PDF → chunk + metadata
 - [x] 3. Vektör DB: embedding + Qdrant
-- [ ] 4. Hibrit arama (BM25 + vektör) + rerank
+- [x] 4a. Hibrit arama (BM25 + vektör, RRF)
+- [ ] 4b. Rerank
 - [ ] 5. Kaynak gösteren cevap üretimi (structured output)
 - [ ] 6. Değerlendirme: recall@k, faithfulness (LLM-as-judge)
 - [ ] 7. FastAPI servisi + streaming

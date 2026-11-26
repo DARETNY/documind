@@ -18,8 +18,8 @@ import streamlit as st
 
 from documind.config import get_settings
 from documind.evaluation import evaluate_retrieval, load_questions, load_runs, save_run
-from documind.pipeline import ingest_file
-from documind.retrieval import OpenAIEmbedder, VectorStore
+from documind.pipeline import ingest_file, search
+from documind.retrieval import OpenAIEmbedder, VectorStore, bm25
 
 st.set_page_config(page_title="DocuMind", page_icon="🧠", layout="wide")
 s = get_settings()
@@ -97,6 +97,7 @@ STOPWORDS = {
 
 def highlight(text: str, query: str) -> str:
     """Sorudaki anlamlı kelimeleri (kök eşleşmesiyle) metinde kalın yap."""
+    text = re.sub(r"^(\d+)\.", r"\1\\.", text)  # "3. Masraflar" markdown listesi olmasın
     words = {w for w in re.findall(r"\w{4,}", query.lower()) if w not in STOPWORDS}
     for w in sorted(words, key=len, reverse=True):
         text = re.sub(rf"(?i)\b({re.escape(w[:5])}\w*)", r"**\1**", text)  # kök eşleşmesi
@@ -121,6 +122,14 @@ with st.sidebar:
         f"**Koleksiyon:** `{s.qdrant_collection}` · {store.count() if qdrant_ok else '—'} chunk"
     )
     k = st.slider("Kaç sonuç getirilsin? (k)", 1, 10, s.top_k)
+    modes = {"hybrid": "Hibrit (vektör + BM25, RRF)", "dense": "Vektör (anlamsal)",
+             "sparse": "BM25 (kelime)"}  # fmt: skip
+    mode = st.radio(
+        "Arama modu",
+        list(modes),
+        index=list(modes).index(s.search_mode),
+        format_func=modes.get,
+    )
 
 if not (qdrant_ok and ollama_ok):
     st.warning(
@@ -232,20 +241,36 @@ with tab_search:
     chunks, vectors = load_points(st.session_state.version)
     if query and chunks:
         qvec = np.array(embedder.embed_query(query), dtype=np.float32)
-        hits = store.search(qvec.tolist(), k)  # gerçek arama: Qdrant
+        hits = search(query, embedder, store, k, mode)  # gerçek arama: Qdrant
         scores = normalize(vectors) @ normalize(qvec)  # grafik için: TÜM chunk'ların skoru
         hit_ids = {h.chunk.id for h in hits}
+        # Her chunk'ın iki ayrı listedeki sırası (hibrit kararını açıklamak için)
+        n = len(chunks)
+        dense_rank = {
+            h.chunk.id: i for i, h in enumerate(search(query, embedder, store, n, "dense"), 1)
+        }
+        bm25_hits = search(query, embedder, store, n, "sparse")
+        bm25_rank = {h.chunk.id: i for i, h in enumerate(bm25_hits, 1)}
 
         st.markdown("#### Adım adım ne oldu?")
         a, b, c_, d = st.columns(4)
         a.markdown(f"**1. Soru**\n\n`{query}`")
-        b.markdown(f"**2. Ön ek eklendi**\n\n`{s.embed_query_prefix}{query}`")
+        b.markdown(
+            f"**2a. Vektör** ({len(qvec)} boyut)\n\n`{s.embed_query_prefix}…` → "
+            f"`[{', '.join(f'{x:.2f}' for x in qvec[:3])}, …]`"
+        )
         c_.markdown(
-            f"**3. Vektöre çevrildi**\n\n{len(qvec)} boyut:\n\n"
-            f"`[{', '.join(f'{x:.3f}' for x in qvec[:5])}, …]`"
+            "**2b. BM25 terimleri**\n\n"
+            + (" ".join(f"`{t}`" for t in bm25.tokenize(query)) or "_(terim yok)_")
         )
         d.markdown(
-            f"**4. Qdrant'ta arandı**\n\n{len(chunks)} chunk ile kosinüs benzerliği → en iyi {k}"
+            f"**3. Qdrant** · mod: `{mode}`\n\n"
+            + {
+                "dense": "Kosinüs benzerliği",
+                "sparse": "BM25 (IDF × TF)",
+                "hybrid": "İki listeyi RRF ile birleştir: Σ 1/(sabit + sıra)",
+            }[mode]
+            + f" → en iyi {k}"
         )
 
         st.markdown("#### Sonuçlar")
@@ -253,10 +278,57 @@ with tab_search:
             with st.container(border=True):
                 left, right = st.columns([1, 5])
                 left.metric(f"#{i} · s.{h.chunk.page}", f"{h.score:.3f}")
+                left.caption(
+                    f"vektör: #{dense_rank.get(h.chunk.id, '—')}  \n"
+                    f"BM25: #{bm25_rank.get(h.chunk.id, '—')}"
+                )
                 right.markdown(highlight(h.chunk.text, query))
                 right.caption(h.chunk.source)
+        if mode == "hybrid":
+            st.caption(
+                "Hibrit skor (RRF) sıralardan hesaplanır, kosinüs gibi 0–1 arası bir benzerlik "
+                "değildir. Sol taraftaki 'vektör #' ve 'BM25 #' her listenin kendi sırası."
+            )
 
-        st.markdown("#### Tüm chunk'ların skoru: doğru chunk ne kadar ayrışıyor?")
+        st.markdown("#### İki arama aynı şeyi mi buluyor?")
+        rdf = pd.DataFrame(
+            [
+                {
+                    "chunk": f"s.{c.page} #{c.index}",
+                    "vektör sırası": dense_rank.get(c.id, n),
+                    "BM25 sırası": bm25_rank.get(c.id, n + 1),
+                    "seçildi": "evet" if c.id in hit_ids else "hayır",
+                    "metin": c.text[:100] + "…",
+                }
+                for c in chunks
+            ]
+        )
+        fig = px.scatter(
+            rdf,
+            x="vektör sırası",
+            y="BM25 sırası",
+            color="seçildi",
+            text="chunk",
+            hover_data=["metin"],
+            color_discrete_map={"evet": "#16a34a", "hayır": "#94a3b8"},
+        )
+        fig.update_traces(textposition="top center", marker={"size": 12})
+        fig.update_xaxes(autorange="reversed", dtick=1)
+        fig.update_yaxes(
+            autorange="reversed",
+            tickvals=list(range(1, n + 2)),
+            ticktext=[str(i) for i in range(1, n + 1)] + ["eşleşme yok"],
+        )
+        fig.update_layout(height=420)
+        st.plotly_chart(fig, width="stretch")
+        st.caption(
+            "Sağ üst köşe = iki aramada da üst sıralarda. 'eşleşme yok' = soruyla hiç ortak "
+            "kelimesi (kökü) olmayan chunk'lar: BM25 onları göremez, vektör araması görür. "
+            "Köşegenden uzak noktalar iki yöntemin "
+            "ANLAŞAMADIĞI chunk'lar; hibrit arama tam da bu durumlarda fark yaratır."
+        )
+
+        st.markdown("#### Vektör skorları: doğru chunk ne kadar ayrışıyor?")
         sdf = pd.DataFrame(
             {
                 "chunk": [f"s.{c.page} #{c.index}" for c in chunks],
@@ -354,11 +426,11 @@ with tab_eval:
         "Deney adı (boş bırakırsan kaydedilmez)", placeholder="ör. header-temizligi"
     )
     bcol.write("")
-    if bcol.button(f"{len(questions)} soruyu çalıştır (k={k})", type="primary"):
+    if bcol.button(f"{len(questions)} soruyu çalıştır (k={k}, {mode})", type="primary"):
         with st.spinner("Değerlendiriliyor…"):
-            st.session_state.report = evaluate_retrieval(questions, embedder, store, k)
+            st.session_state.report = evaluate_retrieval(questions, embedder, store, k, mode)
         if label:
-            save_run(st.session_state.report, label)
+            save_run(st.session_state.report, label, search_mode=mode)
             st.success(f"'{label}' kaydedildi")
 
     runs = load_runs()
