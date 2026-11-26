@@ -97,4 +97,13 @@ def main() -> None:
     sub.add_parser("ui", help="Streamlit arayüzünü aç").set_defaults(func=cmd_ui)
 
     args = p.parse_args()
-    args.func(args)
+    try:
+        args.func(args)
+    except Exception as e:
+        # Servis kapalıysa 100 satırlık traceback yerine ne yapılacağını söyle
+        msg = str(e)
+        if "6333" in msg or "qdrant" in type(e).__module__:
+            sys.exit(f"Qdrant'a ulaşılamıyor ({msg}).\nÇalıştır: docker compose up -d")
+        if "Connection" in type(e).__name__ or "Connection error" in msg:
+            sys.exit(f"Ollama'ya ulaşılamıyor ({msg}).\nÇalıştır: ollama serve")
+        raise
