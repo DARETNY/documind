@@ -12,7 +12,7 @@ ollama pull llama3.2
 uv sync
 cp .env.example .env
 uv run documind ping
-uv run documind ingest belge.pdf   # → data/chunks.jsonl
+uv run documind ingest samples/nova_calisan_el_kitabi.pdf   # → data/chunks.jsonl
 ```
 
 ## Model değiştirmek
