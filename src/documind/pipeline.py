@@ -17,7 +17,7 @@ log = structlog.get_logger()
 
 def ingest_file(path: str | Path, embedder: Embedder, store: VectorStore) -> int:
     s = get_settings()
-    doc = load(path)
+    doc = load(path, strip_headers=s.strip_headers)
     chunks = chunk_document(doc, s.chunk_size, s.chunk_overlap)
     if not chunks:
         log.warning("no_text", source=doc.source, hint="Taranmış PDF olabilir (OCR gerekir)")

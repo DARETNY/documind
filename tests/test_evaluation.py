@@ -21,3 +21,17 @@ def test_question_set_is_valid():
     assert len(qs) >= 20
     assert len({q.id for q in qs}) == len(qs)  # id'ler benzersiz
     assert {q.page for q in qs} == {1, 2, 3, 4, 5}  # her sayfa için soru var
+
+
+def test_save_and_load_runs(tmp_path, monkeypatch):
+    import documind.evaluation as ev
+
+    monkeypatch.setattr(ev, "RUNS_DIR", tmp_path)
+    path = ev.save_run(report([1, None]), "Baseline Deney!")
+    assert path.name.endswith("_baseline-deney-.json")
+
+    runs = ev.load_runs(tmp_path)
+    assert runs[0].label == "Baseline Deney!"
+    assert runs[0].summary["hit@1"] == 0.5
+    assert runs[0].ranks == {"x": None} or len(runs[0].ranks) == 1
+    assert "embed_model" in runs[0].settings

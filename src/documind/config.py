@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     # Ingestion
     chunk_size: int = 800  # karakter (~200 token)
     chunk_overlap: int = 120
+    strip_headers: bool = True  # tekrar eden üst/alt bilgileri at (False: eski davranış)
 
     # Embedding (aynı OpenAI uyumlu uç nokta)
     embed_model: str = "nomic-embed-text"

@@ -13,10 +13,12 @@ Metrikler (soru başına "doğru sayfa kaçıncı sırada çıktı?" bilgisinden
 
 import json
 import time
+from datetime import datetime
 from pathlib import Path
 
 from pydantic import BaseModel
 
+from documind.config import Settings, get_settings
 from documind.pipeline import search
 from documind.retrieval import Embedder, VectorStore
 
@@ -79,3 +81,41 @@ def evaluate_retrieval(
             )
         )
     return EvalReport(k=k, results=results, seconds=round(time.perf_counter() - start, 2))
+
+
+# ---------- deney kaydı: her çalıştırmayı sakla, sonra karşılaştır ----------
+
+RUNS_DIR = Path("evals/runs")
+# Sonucu etkileyen ayarlar: bir deneyin "neyle" yapıldığını kaydetmezsek rakamın anlamı kalmaz
+TRACKED_SETTINGS = ["embed_model", "chunk_size", "chunk_overlap", "strip_headers", "top_k"]
+
+
+class EvalRun(BaseModel):
+    label: str
+    timestamp: str
+    settings: dict
+    summary: dict[str, float]
+    ranks: dict[str, int | None]  # soru id → sıra
+
+
+def save_run(report: EvalReport, label: str, settings: Settings | None = None) -> Path:
+    s = settings or get_settings()
+    run = EvalRun(
+        label=label,
+        timestamp=datetime.now().isoformat(timespec="seconds"),
+        settings={k: getattr(s, k) for k in TRACKED_SETTINGS},
+        summary=report.summary(),
+        ranks={r.question.id: r.rank for r in report.results},
+    )
+    RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    safe = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in label.lower())
+    path = RUNS_DIR / f"{run.timestamp.replace(':', '')}_{safe}.json"
+    path.write_text(run.model_dump_json(indent=2), encoding="utf-8")
+    return path
+
+
+def load_runs(directory: Path = RUNS_DIR) -> list[EvalRun]:
+    return [
+        EvalRun.model_validate_json(p.read_text(encoding="utf-8"))
+        for p in sorted(directory.glob("*.json"))
+    ]

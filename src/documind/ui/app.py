@@ -17,7 +17,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from documind.config import get_settings
-from documind.evaluation import evaluate_retrieval, load_questions
+from documind.evaluation import evaluate_retrieval, load_questions, load_runs, save_run
 from documind.pipeline import ingest_file
 from documind.retrieval import OpenAIEmbedder, VectorStore
 
@@ -349,9 +349,42 @@ with tab_eval:
             "en iyi model bile doğru cevap veremez."
         )
     questions = load_questions()
-    if st.button(f"{len(questions)} soruyu çalıştır (k={k})", type="primary"):
+    lcol, bcol = st.columns([3, 1])
+    label = lcol.text_input(
+        "Deney adı (boş bırakırsan kaydedilmez)", placeholder="ör. header-temizligi"
+    )
+    bcol.write("")
+    if bcol.button(f"{len(questions)} soruyu çalıştır (k={k})", type="primary"):
         with st.spinner("Değerlendiriliyor…"):
             st.session_state.report = evaluate_retrieval(questions, embedder, store, k)
+        if label:
+            save_run(st.session_state.report, label)
+            st.success(f"'{label}' kaydedildi")
+
+    runs = load_runs()
+    if runs:
+        st.markdown("#### Deney geçmişi: hangi değişiklik ne kazandırdı?")
+        hist = pd.DataFrame(
+            [{"deney": r.label, "zaman": r.timestamp[5:16]} | r.summary for r in runs]
+        )
+        metric_cols = [c for c in hist.columns if c.startswith(("hit@", "mrr"))]
+        st.plotly_chart(
+            px.bar(
+                hist.melt(id_vars=["deney"], value_vars=metric_cols, var_name="metrik"),
+                x="metrik",
+                y="value",
+                color="deney",
+                barmode="group",
+                range_y=[0, 1],
+            ),
+            width="stretch",
+        )
+        with st.expander("Deneylerin ayarları"):
+            st.dataframe(
+                pd.DataFrame([{"deney": r.label} | r.settings for r in runs]),
+                hide_index=True,
+                width="stretch",
+            )
 
     if rep := st.session_state.get("report"):
         cols = st.columns(len(rep.summary()) + 1)

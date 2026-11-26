@@ -51,7 +51,17 @@ def cmd_search(args) -> None:
 
 
 def cmd_eval(args) -> None:
-    from documind.evaluation import evaluate_retrieval, load_questions
+    from documind.evaluation import evaluate_retrieval, load_questions, load_runs, save_run
+
+    if args.compare:
+        runs = load_runs()
+        if not runs:
+            sys.exit("Kayıtlı deney yok. Önce: documind eval --label baseline")
+        keys = list(runs[-1].summary)
+        print(f"{'deney':<28}" + "".join(f"{k:>9}" for k in keys))
+        for r in runs:
+            print(f"{r.label[:27]:<28}" + "".join(f"{r.summary.get(k, 0):>9.3f}" for k in keys))
+        return
 
     embedder, store = _components()
     report = evaluate_retrieval(load_questions(args.questions), embedder, store, args.k)
@@ -59,6 +69,8 @@ def cmd_eval(args) -> None:
         mark = f"#{r.rank}" if r.rank else "YOK"
         print(f"{mark:>4}  s.{r.question.page}  {r.question.question}")
     print(f"\n{len(report.results)} soru, {report.seconds}s → {report.summary()}")
+    if args.label:
+        print(f"Kaydedildi: {save_run(report, args.label)}")
 
 
 def cmd_ui(args) -> None:
@@ -92,6 +104,8 @@ def main() -> None:
     ev = sub.add_parser("eval", help="Retrieval değerlendirmesi")
     ev.add_argument("-k", type=int, default=5)
     ev.add_argument("--questions", default="evals/questions.jsonl")
+    ev.add_argument("--label", help="sonucu bu isimle evals/runs/ altına kaydet")
+    ev.add_argument("--compare", action="store_true", help="kayıtlı deneyleri karşılaştır")
     ev.set_defaults(func=cmd_eval)
 
     sub.add_parser("ui", help="Streamlit arayüzünü aç").set_defaults(func=cmd_ui)

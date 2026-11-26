@@ -31,7 +31,12 @@ uv run documind ui            # Streamlit arayüzü → http://localhost:8501
 ## Değerlendirme
 
 `evals/questions.jsonl`: örnek el kitabından 24 soru ve cevabın bulunduğu sayfa.
-Her iyileştirme (chunking, embedding modeli, hibrit arama, rerank) bu setle ölçülür.
+Her iyileştirme (chunking, embedding modeli, hibrit arama, rerank) bu setle ölçülür:
+
+```bash
+uv run documind eval --label baseline    # ölç ve evals/runs/ altına kaydet
+uv run documind eval --compare           # tüm deneyleri yan yana gör
+```
 
 ## Model değiştirmek
 

@@ -83,3 +83,42 @@ def test_chunk_document_metadata(pdf):
     assert chunks[0].id.endswith(":1:0") and chunks[1].index == 1
     # tekrar çalıştırınca id'ler aynı (deterministik)
     assert [c.id for c in chunks] == [c.id for c in chunk_document(load(pdf), 200, 20)]
+
+
+# --- üst/alt bilgi temizliği ---
+
+
+def test_strip_headers_footers_removes_repeated_edges():
+    from documind.ingest.loader import strip_headers_footers
+
+    # Bölüm/madde numaraları sayfa numarasından farklı (gerçek belgelerdeki gibi)
+    pages = [
+        f"ACME A.Ş. — El Kitabı\nBölüm {i + 10}\nMadde {i * 7} içeriği.\nSayfa {i}"
+        for i in range(1, 5)
+    ]
+    out = strip_headers_footers(pages)
+    assert all("ACME" not in p and "Sayfa" not in p for p in out)
+    assert out[1] == "Bölüm 12\nMadde 14 içeriği."  # asıl içerik korunur
+
+
+def test_strip_headers_never_empties_a_page():
+    from documind.ingest.loader import strip_headers_footers
+
+    pages = [f"ACME\nSayfa {i}" for i in range(1, 5)]  # sayfada üst/alt bilgiden başka şey yok
+    assert strip_headers_footers(pages) == pages
+
+
+def test_strip_headers_keeps_short_documents():
+    from documind.ingest.loader import strip_headers_footers
+
+    pages = ["Başlık\nmetin a", "Başlık\nmetin b"]
+    assert strip_headers_footers(pages) == pages  # 2 sayfada tekrar istatistiği güvenilmez
+
+
+def test_sample_pdf_chunks_have_no_header(pdf):
+    # fixture'daki PDF 2 dolu sayfa; örnek el kitabı ise 5 sayfa
+    from pathlib import Path
+
+    sample = Path("samples/nova_calisan_el_kitabi.pdf")
+    chunks = chunk_document(load(sample))
+    assert not any("Çalışan El Kitabı (Sürüm" in c.text or "Sayfa " in c.text for c in chunks)
