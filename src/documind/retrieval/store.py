@@ -31,7 +31,12 @@ def _point_id(chunk_id: str) -> str:
 class VectorStore:
     def __init__(self, settings: Settings | None = None, client: QdrantClient | None = None):
         self.s = settings or get_settings()
-        self.client = client or QdrantClient(url=self.s.qdrant_url)
+        # ":memory:" → Docker'sız, bellek içi Qdrant (demo/test için)
+        self.client = client or (
+            QdrantClient(location=":memory:")
+            if self.s.qdrant_url == ":memory:"
+            else QdrantClient(url=self.s.qdrant_url)
+        )
         self.collection = self.s.qdrant_collection
 
     def ensure_collection(self, dim: int) -> None:
@@ -89,6 +94,19 @@ class VectorStore:
             query_filter=query_filter,
         )
         return [SearchHit(chunk=Chunk(**p.payload), score=p.score) for p in result.points]
+
+    def all_points(self, with_vectors: bool = False) -> list[tuple[Chunk, list[float] | None]]:
+        """Koleksiyondaki tüm chunk'lar (arayüzde listeleme ve görselleştirme için)."""
+        if not self.client.collection_exists(self.collection):
+            return []
+        out, offset = [], None
+        while True:  # scroll: büyük koleksiyonu sayfa sayfa okur
+            points, offset = self.client.scroll(
+                self.collection, limit=256, offset=offset, with_vectors=with_vectors
+            )
+            out += [(Chunk(**p.payload), p.vector if with_vectors else None) for p in points]
+            if offset is None:
+                return sorted(out, key=lambda x: (x[0].source, x[0].index))
 
     def count(self) -> int:
         if not self.client.collection_exists(self.collection):

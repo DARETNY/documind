@@ -1,0 +1,24 @@
+{"id": "q01", "question": "Haftada toplam kaç saat çalışmam gerekiyor?", "source": "nova_calisan_el_kitabi.pdf", "page": 1, "answer": "40 saat"}
+{"id": "q02", "question": "Hangi saatlerde mutlaka ulaşılabilir olmalıyım?", "source": "nova_calisan_el_kitabi.pdf", "page": 1, "answer": "Hafta içi 10:00-16:00 (çekirdek saatler)"}
+{"id": "q03", "question": "Fazladan çalıştığım saatler için ne kadar ödeme alırım?", "source": "nova_calisan_el_kitabi.pdf", "page": 1, "answer": "Normal saat ücretinin %50 fazlası (veya 1,5 katı serbest zaman)"}
+{"id": "q04", "question": "Sabah işe en erken saat kaçta başlayabilirim?", "source": "nova_calisan_el_kitabi.pdf", "page": 1, "answer": "07:30"}
+{"id": "q05", "question": "Şirkette 7 yıldır çalışıyorum, kaç gün tatil hakkım var?", "source": "nova_calisan_el_kitabi.pdf", "page": 2, "answer": "26 iş günü"}
+{"id": "q06", "question": "Kullanmadığım izin günleri seneye aktarılır mı?", "source": "nova_calisan_el_kitabi.pdf", "page": 2, "answer": "En fazla 5 gün; 31 Mart'a kadar kullanılmalı"}
+{"id": "q07", "question": "Bir haftalık tatil için ne kadar önceden başvurmalıyım?", "source": "nova_calisan_el_kitabi.pdf", "page": 2, "answer": "En az 10 iş günü önce"}
+{"id": "q08", "question": "Kaç gün hasta olunca rapor getirmem gerekir?", "source": "nova_calisan_el_kitabi.pdf", "page": 2, "answer": "Art arda 2 günü aşarsa"}
+{"id": "q09", "question": "Çocuğum doğduğunda baba olarak kaç gün izin alabilirim?", "source": "nova_calisan_el_kitabi.pdf", "page": 2, "answer": "10 iş günü"}
+{"id": "q10", "question": "Fişlerimi masraf sistemine girmek için ne kadar sürem var?", "source": "nova_calisan_el_kitabi.pdf", "page": 3, "answer": "Harcamadan itibaren 30 gün"}
+{"id": "q11", "question": "12.000 liralık bir harcama yapmadan önce kimden onay almalıyım?", "source": "nova_calisan_el_kitabi.pdf", "page": 3, "answer": "Finans biriminin yazılı onayı (harcamadan önce)"}
+{"id": "q12", "question": "İstanbul'da otelde bir gece için en fazla ne kadar harcayabilirim?", "source": "nova_calisan_el_kitabi.pdf", "page": 3, "answer": "4.500 TL"}
+{"id": "q13", "question": "Şehir dışı iş gezisinde günlük yemek parası ne kadar?", "source": "nova_calisan_el_kitabi.pdf", "page": 3, "answer": "750 TL"}
+{"id": "q14", "question": "Kendi arabamla müşteriye gidersem yol parası nasıl hesaplanır?", "source": "nova_calisan_el_kitabi.pdf", "page": 3, "answer": "Kilometre başına 9 TL"}
+{"id": "q15", "question": "Uzun uçuşlarda business sınıfında uçabilir miyim?", "source": "nova_calisan_el_kitabi.pdf", "page": 3, "answer": "6 saati aşan uçuşlarda bölüm direktörü onayıyla"}
+{"id": "q16", "question": "Haftada kaç gün ofise gelmek zorundayım?", "source": "nova_calisan_el_kitabi.pdf", "page": 4, "answer": "En az 2 gün; salı ortak ofis günü"}
+{"id": "q17", "question": "Yurt dışındayken ne kadar süre uzaktan çalışabilirim?", "source": "nova_calisan_el_kitabi.pdf", "page": 4, "answer": "Yılda en fazla 30 takvim günü"}
+{"id": "q18", "question": "Evden çalışırken internet faturası için destek veriliyor mu?", "source": "nova_calisan_el_kitabi.pdf", "page": 4, "answer": "Ayda 1.200 TL internet ve elektrik yardımı"}
+{"id": "q19", "question": "Evime çalışma masası ve sandalye almak için şirket ne kadar katkı sağlar?", "source": "nova_calisan_el_kitabi.pdf", "page": 4, "answer": "Bir defaya mahsus 15.000 TL'ye kadar"}
+{"id": "q20", "question": "Laptopum çalınırsa ne yapmalıyım?", "source": "nova_calisan_el_kitabi.pdf", "page": 4, "answer": "24 saat içinde bt-destek@novatek.example adresine bildir"}
+{"id": "q21", "question": "Şifrem en az kaç karakterden oluşmalı?", "source": "nova_calisan_el_kitabi.pdf", "page": 5, "answer": "14 karakter"}
+{"id": "q22", "question": "Oltalama e-postası aldığımı düşünüyorum, ne kadar sürede haber vermeliyim?", "source": "nova_calisan_el_kitabi.pdf", "page": 5, "answer": "En geç 1 saat içinde guvenlik@novatek.example"}
+{"id": "q23", "question": "Performansım yılda kaç kez ve hangi aylarda değerlendirilir?", "source": "nova_calisan_el_kitabi.pdf", "page": 5, "answer": "Yılda iki kez: haziran ve aralık"}
+{"id": "q24", "question": "Yıl sonu bonusu ne zaman hesabıma yatar?", "source": "nova_calisan_el_kitabi.pdf", "page": 5, "answer": "Şubat ayında"}

@@ -50,6 +50,25 @@ def cmd_search(args) -> None:
         print("    " + c.text[:300].replace("\n", " ") + ("…" if len(c.text) > 300 else ""))
 
 
+def cmd_eval(args) -> None:
+    from documind.evaluation import evaluate_retrieval, load_questions
+
+    embedder, store = _components()
+    report = evaluate_retrieval(load_questions(args.questions), embedder, store, args.k)
+    for r in report.results:
+        mark = f"#{r.rank}" if r.rank else "YOK"
+        print(f"{mark:>4}  s.{r.question.page}  {r.question.question}")
+    print(f"\n{len(report.results)} soru, {report.seconds}s → {report.summary()}")
+
+
+def cmd_ui(args) -> None:
+    import subprocess
+    from pathlib import Path
+
+    app = Path(__file__).parent / "ui" / "app.py"
+    subprocess.run([sys.executable, "-m", "streamlit", "run", str(app)], check=False)
+
+
 def main() -> None:
     from documind.logging import setup_logging
 
@@ -69,6 +88,13 @@ def main() -> None:
     srch.add_argument("query")
     srch.add_argument("-k", type=int, default=None)
     srch.set_defaults(func=cmd_search)
+
+    ev = sub.add_parser("eval", help="Retrieval değerlendirmesi")
+    ev.add_argument("-k", type=int, default=5)
+    ev.add_argument("--questions", default="evals/questions.jsonl")
+    ev.set_defaults(func=cmd_eval)
+
+    sub.add_parser("ui", help="Streamlit arayüzünü aç").set_defaults(func=cmd_ui)
 
     args = p.parse_args()
     args.func(args)

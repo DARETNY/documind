@@ -15,7 +15,23 @@ cp .env.example .env
 uv run documind ping
 uv run documind ingest samples/nova_calisan_el_kitabi.pdf
 uv run documind search "yıllık izin kaç gün?"
+uv run documind eval          # 24 soruluk retrieval değerlendirmesi (hit@k, MRR)
+uv run documind ui            # Streamlit arayüzü → http://localhost:8501
 ```
+
+## Arayüz
+
+`uv run documind ui` dört sekme açar:
+
+- **Nasıl çalışır?** — RAG hattının şeması ve temel kavramlar
+- **Belgeler** — PDF yükleme, chunk istatistikleri, chunk'ları tek tek inceleme
+- **Arama** — sorunun adım adım işlenişi, tüm chunk'ların skor grafiği, vektörlerin 2B haritası (PCA)
+- **Değerlendirme** — soru setiyle hit@1/3/5 ve MRR, başarısız soruların analizi
+
+## Değerlendirme
+
+`evals/questions.jsonl`: örnek el kitabından 24 soru ve cevabın bulunduğu sayfa.
+Her iyileştirme (chunking, embedding modeli, hibrit arama, rerank) bu setle ölçülür.
 
 ## Model değiştirmek
 
