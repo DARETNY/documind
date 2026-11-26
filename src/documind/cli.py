@@ -1,12 +1,12 @@
 """Komut satırı.
 
 documind ping                      # LLM bağlantısını test et
-documind ingest belge.pdf [...]    # belgeleri chunk'la, data/chunks.jsonl'e yaz
+documind ingest belge.pdf [...]    # chunk'la, embed et, Qdrant'a yükle
+documind search "soru" [-k 5]      # anlamsal arama
 """
 
 import argparse
 import sys
-from pathlib import Path
 
 
 def cmd_ping(args) -> None:
@@ -18,41 +18,36 @@ def cmd_ping(args) -> None:
         sys.exit(f"LLM'e ulaşılamadı: {e}\nOllama çalışıyor mu? `ollama serve`")
 
 
+def _components():
+    from documind.retrieval import OpenAIEmbedder, VectorStore
+
+    return OpenAIEmbedder(), VectorStore()
+
+
 def cmd_ingest(args) -> None:
     import structlog
 
-    from documind.config import get_settings
-    from documind.ingest import UnsupportedFileError, chunk_document, load
+    from documind.ingest import UnsupportedFileError
+    from documind.pipeline import ingest_file
 
     log = structlog.get_logger()
-    s = get_settings()
-    out = Path(s.data_dir) / "chunks.jsonl"
-    out.parent.mkdir(parents=True, exist_ok=True)
-
-    # Var olan chunk'ları id'ye göre oku: aynı belge tekrar gelirse üzerine yazılır
-    existing = {}
-    if out.exists():
-        from documind.ingest import Chunk
-
-        for line in out.read_text().splitlines():
-            c = Chunk.model_validate_json(line)
-            existing[c.id] = c
-
+    embedder, store = _components()
     for path in args.paths:
         try:
-            doc = load(path)
+            ingest_file(path, embedder, store)
         except (UnsupportedFileError, FileNotFoundError) as e:
             log.warning("skipped", path=path, reason=str(e))
-            continue
-        chunks = chunk_document(doc, s.chunk_size, s.chunk_overlap)
-        existing = {k: v for k, v in existing.items() if v.doc_id != doc.id}
-        existing.update({c.id: c for c in chunks})
-        log.info(
-            "ingested", source=doc.source, doc_id=doc.id, pages=len(doc.pages), chunks=len(chunks)
-        )
+    print(f"Koleksiyonda toplam {store.count()} chunk var.")
 
-    out.write_text("".join(c.model_dump_json() + "\n" for c in existing.values()))
-    print(f"{len(existing)} chunk → {out}")
+
+def cmd_search(args) -> None:
+    from documind.pipeline import search
+
+    embedder, store = _components()
+    for i, hit in enumerate(search(args.query, embedder, store, args.k), start=1):
+        c = hit.chunk
+        print(f"\n[{i}] skor={hit.score:.3f}  {c.source} s.{c.page}")
+        print("    " + c.text[:300].replace("\n", " ") + ("…" if len(c.text) > 300 else ""))
 
 
 def main() -> None:
@@ -66,9 +61,14 @@ def main() -> None:
     ping.add_argument("prompt", nargs="?", default="Tek kelimeyle cevap ver: hazır mısın?")
     ping.set_defaults(func=cmd_ping)
 
-    ing = sub.add_parser("ingest", help="Belgeleri parçala ve kaydet")
+    ing = sub.add_parser("ingest", help="Belgeleri parçala, embed et, Qdrant'a yükle")
     ing.add_argument("paths", nargs="+")
     ing.set_defaults(func=cmd_ingest)
+
+    srch = sub.add_parser("search", help="Anlamsal arama")
+    srch.add_argument("query")
+    srch.add_argument("-k", type=int, default=None)
+    srch.set_defaults(func=cmd_search)
 
     args = p.parse_args()
     args.func(args)

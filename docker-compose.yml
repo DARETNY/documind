@@ -1,0 +1,11 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.15.4
+    ports:
+      - "6333:6333" # REST API + web arayüzü: http://localhost:6333/dashboard
+    volumes:
+      - qdrant_data:/qdrant/storage # konteyner silinse de veriler kalır
+    restart: unless-stopped
+
+volumes:
+  qdrant_data:

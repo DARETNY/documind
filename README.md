@@ -8,11 +8,13 @@ Uçtan uca, ölçülmüş, servise hazır bir RAG (Retrieval-Augmented Generatio
 ## Hızlı başlangıç
 
 ```bash
-ollama pull llama3.2
+ollama pull llama3.2 && ollama pull nomic-embed-text
+docker compose up -d          # Qdrant → http://localhost:6333/dashboard
 uv sync
 cp .env.example .env
 uv run documind ping
-uv run documind ingest samples/nova_calisan_el_kitabi.pdf   # → data/chunks.jsonl
+uv run documind ingest samples/nova_calisan_el_kitabi.pdf
+uv run documind search "yıllık izin kaç gün?"
 ```
 
 ## Model değiştirmek
@@ -32,7 +34,7 @@ uv run ruff format . # format
 
 - [x] 1. Proje iskeleti (config, structured logging, LLM istemcisi, testler)
 - [x] 2. Belge alma: PDF → chunk + metadata
-- [ ] 3. Vektör DB: embedding + Qdrant
+- [x] 3. Vektör DB: embedding + Qdrant
 - [ ] 4. Hibrit arama (BM25 + vektör) + rerank
 - [ ] 5. Kaynak gösteren cevap üretimi (structured output)
 - [ ] 6. Değerlendirme: recall@k, faithfulness (LLM-as-judge)
