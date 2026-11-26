@@ -12,6 +12,7 @@ ollama pull llama3.2
 uv sync
 cp .env.example .env
 uv run documind ping
+uv run documind ingest belge.pdf   # → data/chunks.jsonl
 ```
 
 ## Model değiştirmek
@@ -30,7 +31,7 @@ uv run ruff format . # format
 ## Yol haritası
 
 - [x] 1. Proje iskeleti (config, structured logging, LLM istemcisi, testler)
-- [ ] 2. Belge alma: PDF → chunk + metadata
+- [x] 2. Belge alma: PDF → chunk + metadata
 - [ ] 3. Vektör DB: embedding + Qdrant
 - [ ] 4. Hibrit arama (BM25 + vektör) + rerank
 - [ ] 5. Kaynak gösteren cevap üretimi (structured output)

@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     price_in_per_mtok: float = 0.0
     price_out_per_mtok: float = 0.0
 
+    # Ingestion
+    chunk_size: int = 800  # karakter (~200 token)
+    chunk_overlap: int = 120
+    data_dir: str = "data"
+
     log_level: str = "INFO"
     log_json: bool = False  # geliştirmede okunaklı, prod'da JSON
 
