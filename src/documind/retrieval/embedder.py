@@ -46,7 +46,7 @@ class OpenAIEmbedder:
         return vectors
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        return self._embed([self.s.embed_doc_prefix + t for t in texts])
+        return self._embed([self.s.doc_prefix + t for t in texts])
 
     def embed_query(self, text: str) -> list[float]:
-        return self._embed([self.s.embed_query_prefix + text])[0]
+        return self._embed([self.s.query_prefix + text])[0]

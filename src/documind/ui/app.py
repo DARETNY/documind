@@ -256,7 +256,7 @@ with tab_search:
         a, b, c_, d = st.columns(4)
         a.markdown(f"**1. Soru**\n\n`{query}`")
         b.markdown(
-            f"**2a. Vektör** ({len(qvec)} boyut)\n\n`{s.embed_query_prefix}…` → "
+            f"**2a. Vektör** ({len(qvec)} boyut)\n\n`{s.query_prefix or '(ön ek yok)'}…` → "
             f"`[{', '.join(f'{x:.2f}' for x in qvec[:3])}, …]`"
         )
         c_.markdown(

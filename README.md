@@ -28,6 +28,17 @@ uv run documind ui            # Streamlit arayüzü → http://localhost:8501
 - **Arama** — sorunun adım adım işlenişi, tüm chunk'ların skor grafiği, vektörlerin 2B haritası (PCA)
 - **Değerlendirme** — soru setiyle hit@1/3/5 ve MRR, başarısız soruların analizi
 
+## Embedding modelini değiştirmek
+
+Her model kendi Qdrant koleksiyonunu kullanır (`documind__<model>`), ön ekler modele göre
+otomatik seçilir. Model değiştirmek için `reset` gerekmez:
+
+```bash
+ollama pull bge-m3
+DOCUMIND_EMBED_MODEL=bge-m3 uv run documind ingest samples/nova_calisan_el_kitabi.pdf
+DOCUMIND_EMBED_MODEL=bge-m3 uv run documind eval --label bge-m3-hibrit
+```
+
 ## Değerlendirme
 
 `evals/questions.jsonl`: örnek el kitabından 24 soru ve cevabın bulunduğu sayfa.

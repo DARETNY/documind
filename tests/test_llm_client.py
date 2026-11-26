@@ -37,3 +37,21 @@ def test_cost_is_computed_from_prices():
 def test_api_key_is_not_leaked_in_repr():
     s = Settings(llm_api_key="sk-gizli")
     assert "sk-gizli" not in repr(s)
+
+
+def test_prefixes_follow_model():
+    nomic = Settings(embed_model="nomic-embed-text")
+    assert (nomic.doc_prefix, nomic.query_prefix) == ("search_document: ", "search_query: ")
+    bge = Settings(embed_model="bge-m3:latest")
+    assert (bge.doc_prefix, bge.query_prefix) == ("", "")
+    unknown = Settings(embed_model="baska-model")
+    assert unknown.query_prefix == ""
+    manual = Settings(embed_model="bge-m3", embed_query_prefix="q: ")
+    assert manual.query_prefix == "q: "  # elle verilen her zaman kazanır
+
+
+def test_each_model_has_its_own_collection():
+    assert Settings(embed_model="bge-m3:latest").qdrant_collection == "documind__bge-m3"
+    assert (
+        Settings(embed_model="nomic-embed-text").qdrant_collection == "documind__nomic-embed-text"
+    )

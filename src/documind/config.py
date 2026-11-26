@@ -5,6 +5,7 @@ Kodda asla URL/anahtar/model adı yazmayız; hep `settings` üzerinden okuruz.
 Böylece Ollama'dan OpenAI/Claude'a geçmek sadece .env değişikliğidir.
 """
 
+import re
 from functools import lru_cache
 from typing import Literal
 
@@ -36,19 +37,49 @@ class Settings(BaseSettings):
     # Embedding (aynı OpenAI uyumlu uç nokta)
     embed_model: str = "nomic-embed-text"
     embed_batch_size: int = 32
-    # Bazı modeller belge ve sorgu için farklı ön ek ister (nomic: "search_document: " ...).
-    # Böylece model "bu bir soru, buna cevap olacak metni bul" ayrımını öğrenmiş olur.
-    embed_doc_prefix: str = "search_document: "
-    embed_query_prefix: str = "search_query: "
+    # Bazı modeller belge ve sorgu için farklı ön ek ister (nomic: "search_document: " ...),
+    # bazıları hiç istemez (bge-m3). None → modele göre otomatik (KNOWN_PREFIXES).
+    # Yanlış ön ek hata vermez, sadece kaliteyi sessizce düşürür; bu yüzden otomatik.
+    embed_doc_prefix: str | None = None
+    embed_query_prefix: str | None = None
 
     # Vektör veritabanı
     qdrant_url: str = "http://localhost:6333"
-    qdrant_collection: str = "documind"
+    # Her embedding modeli kendi koleksiyonunu kullanır: documind__bge-m3 ...
+    # Vektör uzayları farklı olduğu için karıştırılamazlar; ayrı tutmak A/B testini kolaylaştırır.
+    qdrant_collection_prefix: str = "documind"
     top_k: int = 5
     search_mode: Literal["dense", "sparse", "hybrid"] = "hybrid"
 
     log_level: str = "INFO"
     log_json: bool = False  # geliştirmede okunaklı, prod'da JSON
+
+    @property
+    def qdrant_collection(self) -> str:
+        model = re.sub(r"[^a-zA-Z0-9_-]", "-", self.embed_model.split(":")[0])
+        return f"{self.qdrant_collection_prefix}__{model}"
+
+    @property
+    def doc_prefix(self) -> str:
+        return self._prefixes()[0] if self.embed_doc_prefix is None else self.embed_doc_prefix
+
+    @property
+    def query_prefix(self) -> str:
+        return self._prefixes()[1] if self.embed_query_prefix is None else self.embed_query_prefix
+
+    def _prefixes(self) -> tuple[str, str]:
+        for name, prefixes in KNOWN_PREFIXES.items():
+            if self.embed_model.startswith(name):
+                return prefixes
+        return ("", "")
+
+
+# Modelin eğitildiği ön ekler (model kartlarından). Listede olmayan model: ön ek yok.
+KNOWN_PREFIXES = {
+    "nomic-embed-text": ("search_document: ", "search_query: "),
+    "mxbai-embed-large": ("", "Represent this sentence for searching relevant passages: "),
+    "bge-m3": ("", ""),
+}
 
 
 @lru_cache
