@@ -1,1 +1,41 @@
-# documind
+# DocuMind
+
+Belgelerine soru sor, **sayfa numarasıyla kaynak gösteren** cevap al.
+Uçtan uca, ölçülmüş, servise hazır bir RAG (Retrieval-Augmented Generation) sistemi.
+
+> 🚧 Geliştirme aşamasında — yol haritasına bak.
+
+## Hızlı başlangıç
+
+```bash
+ollama pull llama3.2
+uv sync
+cp .env.example .env
+uv run documind ping
+```
+
+## Model değiştirmek
+
+Kod tek bir OpenAI uyumlu istemci kullanır; sağlayıcı değiştirmek için sadece `.env`:
+Ollama (yerel) ↔ OpenAI ↔ diğer uyumlu uç noktalar. Bkz. `.env.example`.
+
+## Geliştirme
+
+```bash
+uv run pytest        # testler
+uv run ruff check .  # lint
+uv run ruff format . # format
+```
+
+## Yol haritası
+
+- [x] 1. Proje iskeleti (config, structured logging, LLM istemcisi, testler)
+- [ ] 2. Belge alma: PDF → chunk + metadata
+- [ ] 3. Vektör DB: embedding + Qdrant
+- [ ] 4. Hibrit arama (BM25 + vektör) + rerank
+- [ ] 5. Kaynak gösteren cevap üretimi (structured output)
+- [ ] 6. Değerlendirme: recall@k, faithfulness (LLM-as-judge)
+- [ ] 7. FastAPI servisi + streaming
+- [ ] 8. Gözlemlenebilirlik: latency / maliyet / trace
+- [ ] 9. Docker + GitHub Actions CI
+- [ ] 10. Agent (tool calling)
