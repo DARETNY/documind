@@ -56,8 +56,20 @@ class EvalReport(BaseModel):
 
 
 def load_questions(path: str | Path = "evals/questions.jsonl") -> list[EvalQuestion]:
-    lines = Path(path).read_text(encoding="utf-8").splitlines()
-    return [EvalQuestion(**json.loads(line)) for line in lines if line.strip()]
+    """JSONL: her satır tek başına geçerli bir JSON nesnesi (çok satırlı JSON değil)."""
+    questions = []
+    for no, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            questions.append(EvalQuestion(**json.loads(line)))
+        except (json.JSONDecodeError, TypeError, ValueError) as e:
+            raise ValueError(
+                f"{path}, satır {no}: geçersiz soru ({e}).\n"
+                "JSONL'de her satır tek parça JSON olmalı. Repodaki hali için: "
+                f"git checkout -- {path}"
+            ) from e
+    return questions
 
 
 def evaluate_retrieval(

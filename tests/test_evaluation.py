@@ -35,3 +35,12 @@ def test_save_and_load_runs(tmp_path, monkeypatch):
     assert runs[0].summary["hit@1"] == 0.5
     assert runs[0].ranks == {"x": None} or len(runs[0].ranks) == 1
     assert "embed_model" in runs[0].settings
+
+
+def test_broken_jsonl_gives_line_number(tmp_path):
+    import pytest
+
+    f = tmp_path / "q.jsonl"
+    f.write_text('{"id": "a", "question": "?", "source": "x", "page": 1}\n{\n')
+    with pytest.raises(ValueError, match="satır 2"):
+        load_questions(f)

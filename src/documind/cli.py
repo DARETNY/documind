@@ -116,6 +116,8 @@ def main() -> None:
     except Exception as e:
         # Servis kapalıysa 100 satırlık traceback yerine ne yapılacağını söyle
         msg = str(e)
+        if isinstance(e, ValueError) and "satır" in msg:
+            sys.exit(msg)
         if "6333" in msg or "qdrant" in type(e).__module__:
             sys.exit(f"Qdrant'a ulaşılamıyor ({msg}).\nÇalıştır: docker compose up -d")
         if "Connection" in type(e).__name__ or "Connection error" in msg:
